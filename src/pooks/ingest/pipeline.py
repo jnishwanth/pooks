@@ -30,7 +30,6 @@ def build_client(config: Config) -> StoreAPIClient:
     source = config.source
     return StoreAPIClient(
         base_url=source["base_url"],
-        user_agent=source["user_agent"],
         min_request_interval_s=source.get("min_request_interval_s", 2.0),
         timeout_s=source.get("request_timeout_s", 30.0),
         max_retries=source.get("max_retries", 3),
