@@ -207,4 +207,10 @@ async def test_the_shop_sees_a_browser(monkeypatch: pytest.MonkeyPatch) -> None:
         await client.poll()
 
     assert sent
-    assert {request.headers["User-Agent"] for request in sent} == {BROWSER_UA}
+    agents = {request.headers["User-Agent"] for request in sent}
+    assert agents == {BROWSER_UA}
+    (ua,) = agents
+    assert ua.startswith("Mozilla/5.0 ")
+    lowered = ua.lower()
+    for token in ("pooks", "httpx", "python", "@"):
+        assert token not in lowered
