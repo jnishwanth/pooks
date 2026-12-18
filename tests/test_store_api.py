@@ -13,7 +13,11 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+import pytest
 
+from pooks.config import load_config
+from pooks.enrich.http import BROWSER_UA
+from pooks.ingest.pipeline import build_client
 from pooks.ingest.store_api import StoreAPIClient
 
 HEADER = "Tue, 11 Aug 2026 17:37:19 GMT"
@@ -22,7 +26,6 @@ HEADER = "Tue, 11 Aug 2026 17:37:19 GMT"
 def _client(handler: Callable[[httpx.Request], httpx.Response]) -> StoreAPIClient:
     return StoreAPIClient(
         base_url="https://shop.test",
-        user_agent="pooks-test",
         min_request_interval_s=0.0,
         client=httpx.AsyncClient(
             transport=httpx.MockTransport(handler), base_url="https://shop.test"
@@ -184,3 +187,30 @@ async def test_poll_reports_change_from_totals_the_header_missed() -> None:
     assert not quiet.changed and quiet.reasons == []
     assert total_moved.changed and total_moved.reasons == ["instock-total 8->9"]
     assert id_moved.changed and id_moved.reasons == ["max-id 6->7"]
+
+
+async def test_the_shop_sees_a_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Built exactly as the daemon builds it, from the shipped config.
+
+    A privacy decision, not etiquette (ADR 26): a descriptive User-Agent told the
+    shop who was watching its catalogue. Restoring one should fail here.
+    """
+    sent: list[httpx.Request] = []
+
+    async def capture(_: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json=[_payload(1)], headers={"x-wp-total": "1"})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", capture)
+
+    async with build_client(load_config()) as client:
+        await client.poll()
+
+    assert sent
+    agents = {request.headers["User-Agent"] for request in sent}
+    assert agents == {BROWSER_UA}
+    (ua,) = agents
+    assert ua.startswith("Mozilla/5.0 ")
+    lowered = ua.lower()
+    for token in ("pooks", "httpx", "python", "@"):
+        assert token not in lowered

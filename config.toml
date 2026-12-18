@@ -2,8 +2,6 @@
 
 [source]
 base_url = "https://oldbookdepot.in"
-# Descriptive UA so the site owner can identify (and contact about) this client.
-user_agent = "pooks/0.1 (personal new-arrival watcher; contact: jnishwanth@gmail.com)"
 min_request_interval_s = 2.0
 request_timeout_s = 30.0
 max_retries = 3

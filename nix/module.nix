@@ -62,8 +62,7 @@ let
       Restart = "on-failure";
       RestartSec = "30s";
 
-      # Keys are kept out of the Nix store, which is world-readable. Same
-      # pattern as navidrome/slskd/searx on this host.
+      # Keys are kept out of the Nix store, which is world-readable.
       EnvironmentFile = cfg.environmentFile;
 
       NoNewPrivileges = true;

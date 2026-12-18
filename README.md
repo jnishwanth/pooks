@@ -177,8 +177,25 @@ services.pooks = {
 };
 ```
 
-`nix/goji-example.nix` has the full integration for a host that fronts services
-with Caddy, including the secrets file and the first-run commands.
+The keys from the `.env` table above go in a file you create by hand, because
+the Nix store is world-readable:
+
+```bash
+sudo install -d -o pooks -g pooks -m 0750 /var/lib/pooks
+sudo install -m 0400 -o pooks -g pooks /dev/null /var/lib/pooks/secrets.env
+sudoedit /var/lib/pooks/secrets.env
+```
+
+The dashboard listens on `127.0.0.1` and has no authentication of its own, so
+put a reverse proxy in front of it rather than changing `serve.host`. The module
+puts a `pooks` wrapper on PATH that uses the service's config, database and keys.
+Run it as the service user to check the LLM key, then do the
+[first run](#first-run-on-a-cold-catalogue):
+
+```bash
+sudo -u pooks pooks probe-llm
+sudo -u pooks pooks backfill --profile fast
+```
 
 `inputs.nixpkgs.follows` is required. The module resolves its package through
 the *consumer's* `pkgs`, so a second nixpkgs input is downloaded and evaluated

@@ -94,9 +94,9 @@ class _HostState:
 
 
 class PoliteClient:
-    def __init__(self, timeout_s: float = 30.0, user_agent: str = BROWSER_UA) -> None:
+    def __init__(self, timeout_s: float = 30.0) -> None:
         self._client = httpx.AsyncClient(
-            headers=BROWSER_HEADERS | {"User-Agent": user_agent},
+            headers=BROWSER_HEADERS | {"User-Agent": BROWSER_UA},
             timeout=timeout_s,
             follow_redirects=True,
         )

@@ -6,8 +6,9 @@ scraping unnecessary. Two endpoints matter:
   wc/store/v1/products  structured product data, supports ?stock_status=instock
   wp/v2/product         creation/modification timestamps, absent from the Store API
 
-Politeness: a descriptive User-Agent, a minimum interval between requests, and
-conditional GETs so an idle poll transfers no body.
+Politeness: a minimum interval between requests, and conditional GETs so an
+idle poll transfers no body. The User-Agent is the same browser string every
+other request sends, so the shop learns nothing about who is watching (ADR 26).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from pooks.enrich.http import BROWSER_UA
 from pooks.models import Product
 
 log = logging.getLogger(__name__)
@@ -94,7 +96,6 @@ class StoreAPIClient:
     def __init__(
         self,
         base_url: str,
-        user_agent: str,
         *,
         min_request_interval_s: float = 2.0,
         timeout_s: float = 30.0,
@@ -106,7 +107,7 @@ class StoreAPIClient:
         self._limiter = RateLimiter(min_request_interval_s)
         self._client = client or httpx.AsyncClient(
             base_url=self.base_url,
-            headers={"User-Agent": user_agent, "Accept": "application/json"},
+            headers={"User-Agent": BROWSER_UA, "Accept": "application/json"},
             timeout=timeout_s,
             follow_redirects=True,
         )
